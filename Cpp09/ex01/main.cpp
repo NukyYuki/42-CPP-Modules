@@ -14,16 +14,14 @@
 
 int main(int ac, char **av) {
     try {
-        if (ac != 2) 
-        {
-            throw std::runtime_error("Usage: ./RPN \"<expression>\"");
-        }
+       if (ac != 2)
+            throw std::runtime_error("Error");
         RPN rpn;
         rpn.evaluate(av[1]);
         rpn.printResult();
     }
     catch (const std::exception& e) {
-        std::cerr << "Error: " << e.what() << std::endl;
+        std::cerr << e.what() << std::endl;
         return 1;
     }
     return 0;

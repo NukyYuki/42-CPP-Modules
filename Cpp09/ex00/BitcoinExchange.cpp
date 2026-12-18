@@ -13,30 +13,31 @@
 #include "BitcoinExchange.hpp"
 
 
-BitCoinExchange::BitCoinExchange(){
+
+BitcoinExchange::BitcoinExchange(){
     _loadDatabase("data.csv");
 }
 
-BitCoinExchange::BitCoinExchange(const std::string& dbPath){
+BitcoinExchange::BitcoinExchange(const std::string& dbPath){
     _loadDatabase(dbPath);
 }
 
-BitCoinExchange::BitCoinExchange(const BitCoinExchange &other){
+BitcoinExchange::BitcoinExchange(const BitcoinExchange &other){
     *this = other;
 }
 
-BitCoinExchange &BitCoinExchange::operator=(const BitCoinExchange &other){
+BitcoinExchange &BitcoinExchange::operator=(const BitcoinExchange &other){
     if (this != &other){
     	this->_database = other._database;
     }
     return *this;
 }
 
-BitCoinExchange::~BitCoinExchange(){
+BitcoinExchange::~BitcoinExchange(){
     
 }
 
-void BitCoinExchange::_loadDatabase(const std::string& dbPath){
+void BitcoinExchange::_loadDatabase(const std::string& dbPath){
     std::string line;
     std::ifstream dbFile;
 
@@ -51,7 +52,7 @@ void BitCoinExchange::_loadDatabase(const std::string& dbPath){
         this->_processLine(line);
 }
 
-void BitCoinExchange::_processLine(const std::string& line) {
+void BitcoinExchange::_processLine(const std::string& line) {
     size_t pos = line.find(',');
     double value;
     std::string date;
@@ -67,12 +68,16 @@ void BitCoinExchange::_processLine(const std::string& line) {
     }
 }
 
-bool BitCoinExchange::_isValidDate(const std::string& date) const{
-	struct tm time;
-	if (!strptime(date.c_str(), "%Y-%m-%d", &time))
-		return false;
-    if (date.length() != 10 || date[4] != '-' || date[7] != '-')
-		return false;
+bool BitcoinExchange::_isValidDate(const std::string& date) const{
+	
+	if (date.length() != 10 || date[4] != '-' || date[7] != '-')
+        return false;
+    for (size_t i = 0; i < 10; ++i) {
+        if (i == 4 || i == 7)
+            continue;
+        if (!std::isdigit(static_cast<unsigned char>(date[i])))
+            return false;
+    }
 	int year = std::atoi(date.substr(0, 4).c_str());
 	int month = std::atoi(date.substr(5, 2).c_str());
 	int day = std::atoi(date.substr(8, 2).c_str());
@@ -86,7 +91,7 @@ bool BitCoinExchange::_isValidDate(const std::string& date) const{
     return true;
 }
 
-bool BitCoinExchange::_isValidValue(const std::string& valStr, double& val) const{
+bool BitcoinExchange::_isValidValue(const std::string& valStr, double& val) const{
     if (valStr.empty())
         return false;
 
@@ -105,29 +110,51 @@ bool BitCoinExchange::_isValidValue(const std::string& valStr, double& val) cons
     return true;
 }
 
-void BitCoinExchange::run(const std::string& inputFile){
+void BitcoinExchange::run(const std::string& inputFile){
+	
 	std::ifstream file(inputFile.c_str());
 	if (!file.is_open())
 		throw std::runtime_error("Error: Could not open file: " + inputFile);
+	
 	std::string line;
-	std::getline(file, line);
+	bool firstLine = true;
 
 	while (std::getline(file, line)) {
+		if (!line.empty() && line[line.size() - 1] == '\r')
+			line.erase(line.size() - 1);
+		if (firstLine) {
+			firstLine = false;
+			if (line == "date | value")
+				continue;
+		}
 		if (line.empty())
 			continue;
 		size_t pipePos = line.find('|');
 		if (pipePos == std::string::npos){
 			std::cout << "Error: bad input => " << line << std::endl;
-			continue;;
+			continue;
 		}
 		std::string date = line.substr(0, pipePos);
 		std::string valueStr = line.substr(pipePos + 1);
 
-		date.erase(date.find_last_not_of("\t\r\n ") + 1);
-		valueStr.erase(0, valueStr.find_first_not_of("\t\r\n "));
+		size_t dateEnd = date.find_last_not_of("\t\r\n ");
+		
+		if (dateEnd == std::string::npos)
+			date.clear();
+		else
+			date.erase(dateEnd + 1);
+
+		size_t valStart = valueStr.find_first_not_of("\t\r\n ");
+		
+		if (valStart == std::string::npos)
+			valueStr.clear();
+		else {
+			size_t valEnd = valueStr.find_last_not_of("\t\r\n ");
+			valueStr = valueStr.substr(valStart, valEnd - valStart + 1);
+		}
 
 		if (!_isValidDate(date)){
-			std::cout << "Error: bad input => " << date << std::endl;
+			std::cout << "Error: bad input => " << line << std::endl;
 			continue;
 		}
 
@@ -139,7 +166,7 @@ void BitCoinExchange::run(const std::string& inputFile){
 	}
 }
 
-void BitCoinExchange::_executeLookup(const std::string& date, double value) const{
+void BitcoinExchange::_executeLookup(const std::string& date, double value) const{
 	std::map<std::string, double>::const_iterator it = _database.lower_bound(date);
 
 	if (it != _database.end() && it->first == date) {
@@ -154,10 +181,33 @@ void BitCoinExchange::_executeLookup(const std::string& date, double value) cons
 		}
 }
 
-bool BitCoinExchange::_validateInputValue(const std::string& valStr, double& value) const{
+bool BitcoinExchange::_validateInputValue(const std::string& valStr, double& value) const{
+	
+	if (valStr.empty()) {
+		std::cout << "Error: bad input => " << valStr << std::endl;
+		return false;
+	}
+
+	size_t i = (valStr[0] == '-' || valStr[0] == '+') ? 1 : 0;
+	bool hasDigit = false;
+	bool hasDot = false;
+	for (; i < valStr.size(); ++i) {
+		if (std::isdigit(static_cast<unsigned char>(valStr[i])))
+			hasDigit = true;
+		else if (valStr[i] == '.' && !hasDot)
+			hasDot = true;
+		else {
+			std::cout << "Error: bad input => " << valStr << std::endl;
+			return false;
+		}
+	}
+	if (!hasDigit) {
+		std::cout << "Error: bad input => " << valStr << std::endl;
+		return false;
+	}
+
 	char* endPtr;
 	value = std::strtod(valStr.c_str(), &endPtr);
-
 	if (endPtr == valStr.c_str() || *endPtr != '\0') {
 		std::cout << "Error: bad input => " << valStr << std::endl;
 		return false;
@@ -166,6 +216,8 @@ bool BitCoinExchange::_validateInputValue(const std::string& valStr, double& val
 		std::cout << "Error: not a positive number." << std::endl;
 		return false;
 	}
+	if (value == 0.0)
+		value = 0.0;
 	if (value > 1000) {
 		std::cout << "Error: too large a number." << std::endl;
 		return false;

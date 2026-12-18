@@ -10,7 +10,8 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#pragma once
+#ifndef PMERGEME_HPP
+#define PMERGEME_HPP
 
 #include <iostream>
 #include <iomanip>
@@ -22,6 +23,7 @@
 #include <deque>
 #include <cstdlib>
 #include <climits>
+#include <cctype>
 #include <sys/time.h>
 
 
@@ -76,3 +78,5 @@ class PmergeMe {
 				virtual const char *what() const throw();
 		};
 };
+
+#endif

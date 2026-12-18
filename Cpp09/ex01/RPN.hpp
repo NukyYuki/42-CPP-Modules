@@ -10,17 +10,21 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#pragma once
+#ifndef RPN_HPP
+#define RPN_HPP
 
 #include <string>
 #include <iostream>
 #include <sstream>
-#include <exception>
+#include <stdexcept>
 #include <stack>
+#include <list>
+#include <cctype>
+#include <limits>
 
 class RPN{
     private:
-        std::stack<int> _stack;
+        std::stack<long, std::list<long> > _stack;
 
         bool _isOperator(char c) const;
         void _applyOperator(char op);
@@ -34,3 +38,5 @@ class RPN{
         void evaluate(const std::string& expression);
         void printResult() const;
 };
+
+#endif

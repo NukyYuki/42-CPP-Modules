@@ -10,16 +10,18 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#pragma once
+#ifndef BITCOINEXCHANGE_HPP
+#define BITCOINEXCHANGE_HPP
 
 #include <string>
 #include <iostream>
 #include <fstream>
 #include <map>
 #include <cstdlib>
-#include <ctime>
+#include <cctype>
+#include <stdexcept>
 
-class BitCoinExchange{
+class BitcoinExchange{
     private:
         std::map<std::string, double> _database;
 
@@ -31,11 +33,13 @@ class BitCoinExchange{
         void _executeLookup(const std::string& date, double value) const;
 
     public:
-        BitCoinExchange();
-        BitCoinExchange(const std::string& dbPath);
-        BitCoinExchange(const BitCoinExchange &other);
-        BitCoinExchange &operator=(const BitCoinExchange &other);
-        ~BitCoinExchange();
+        BitcoinExchange();
+        BitcoinExchange(const std::string& dbPath);
+        BitcoinExchange(const BitcoinExchange &other);
+        BitcoinExchange &operator=(const BitcoinExchange &other);
+        ~BitcoinExchange();
 
         void run(const std::string& inputFile);
 };
+
+#endif
